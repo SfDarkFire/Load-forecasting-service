@@ -1,21 +1,18 @@
 PYTHON ?= python
 
-.PHONY: build up down calibrate test lint
+.PHONY: build up down scale status reset calibrate test lint test-docker
 
 build:
 	docker build -t vkr-target:latest services/target
 
-calibrate:
-	$(PYTHON) -m stand calibrate
+calibrate up down status reset:
+	$(PYTHON) -m stand $@
 
-up: nginx/upstream.d/targets.conf
-	docker compose up -d nginx
+scale:
+	$(PYTHON) -m stand scale --n $(N)
 
-nginx/upstream.d/targets.conf:
-	$(PYTHON) -c "from pathlib import Path; p = Path('$@'); p.parent.mkdir(parents=True, exist_ok=True); p.write_text('server 127.0.0.1:8000 down;\n', encoding='ascii')"
-
-down:
-	docker compose down
+test-docker:
+	$(PYTHON) -m pytest -m docker -s
 
 test:
 	$(PYTHON) -m pytest -m "not docker"

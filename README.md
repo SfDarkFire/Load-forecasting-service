@@ -1,13 +1,16 @@
 # Стенд для исследования масштабирования веб-сервиса
 
-Стенд измеряет время отклика одного экземпляра при ступенчатой нагрузке
-или воспроизведении профиля и определяет пропускную способность при заданном SLO.
+Стенд позволяет менять число экземпляров веб-сервиса за Nginx, измерять
+время отклика под нагрузкой и определять пропускную способность одного
+экземпляра при заданном SLO.
 
 ```mermaid
 flowchart LR
     client[HTTP-клиент] -->|localhost:8080| nginx[Nginx]
     k6[k6] -->|vkr_net| nginx
-    nginx -->|vkr_net| target[vkr-target-1:8000]
+    nginx -->|vkr_net| target[vkr-target-1..N:8000]
+    stand[Python CLI] -->|Docker SDK| target
+    stand -->|upstream и reload| nginx
     nginx --> logs[runtime/nginx_logs/access.log]
 ```
 
@@ -27,9 +30,8 @@ make calibrate
 
 ## Калибровка
 
-`make calibrate` запускает `python -m stand calibrate`. Если уже работает
-вручную запущенный экземпляр, сначала остановите его командой
-`docker stop vkr-target-1`. Калибровка поднимает Nginx и один экземпляр
+`make calibrate` запускает `python -m stand calibrate`. Если уже работают
+экземпляры стенда, сначала выполните `make reset`. Калибровка поднимает Nginx и один экземпляр
 с лимитами из [конфигурации](config/stand.yaml), проверяет `/health` и
 запускает k6 дважды. По завершении экземпляр удаляется, Nginx остаётся
 доступным до `make down`. При Ctrl+C исходные CSV остаются в каталоге прогона.
@@ -51,39 +53,42 @@ make calibrate
 В CSV k6 одна строка соответствует измерению метрики. Для запросов
 используется `http_req_duration` в миллисекундах и тег `stage` в `extra_tags`.
 
-## Ручной запуск одного экземпляра
+## Управление экземплярами
 
 ```sh
 make up
 curl http://localhost:8080/nginx-health
-docker run -d --rm --name vkr-target-1 --hostname vkr-target-1 --network vkr_net vkr-target:latest
-```
-
-Запишите адрес экземпляра в `nginx/upstream.d/targets.conf`.
-В PowerShell:
-
-```powershell
-Set-Content -Encoding ascii nginx/upstream.d/targets.conf 'server vkr-target-1:8000;'
-```
-
-В Bash:
-
-```sh
-echo 'server vkr-target-1:8000;' > nginx/upstream.d/targets.conf
-```
-
-Проверьте конфигурацию и примените её после запуска сервиса:
-
-```sh
-docker exec vkr-nginx nginx -t
-docker exec vkr-nginx nginx -s reload
+make scale N=3
+make status
 curl http://localhost:8080/health
 curl -i http://localhost:8080/work
+make scale N=1
 ```
 
 В Windows PowerShell используйте `curl.exe` вместо `curl`.
 Для `/work` проверьте код 200, совпадение `X-Instance-Id` с полем
 `instance` и значение `iterations`.
+
+| Команда | Эквивалент без Make | Действие |
+|---|---|---|
+| `make up` | `python -m stand up` | Запускает Nginx и доводит число экземпляров до минимума, сохраняя уже запущенные |
+| `make scale N=3` | `python -m stand scale --n 3` | Устанавливает число экземпляров, при необходимости запускает Nginx |
+| `make status` | `python -m stand status` | Показывает состояние Nginx и экземпляров, включая регистрацию |
+| `make reset` | `python -m stand reset` | Очищает upstream и удаляет все контейнеры с меткой `vkr.role=target` |
+| `make down` | `python -m stand down` | Выполняет сброс и останавливает Nginx через Compose |
+
+Диапазон задаётся в `config/stand.yaml` полями `instances.min` и `instances.max`
+(по умолчанию от 1 до 6). Для остановки всех экземпляров используйте `reset`.
+Параметр `nginx.balancing` принимает `round_robin` или `least_conn`.
+Менеджер сам обновляет `nginx/upstream.d/targets.conf` после проверки
+`/health`. При уменьшении нагрузки он сначала исключает экземпляр
+с наибольшим номером из балансировки, затем ждёт `drain_seconds` и
+останавливает его. Выполняйте команды управления последовательно.
+
+Журнал `runtime/events.jsonl` сохраняется между вызовами. В каждой строке
+указаны время Unix, событие, имя экземпляра и число запущенных
+и зарегистрированных экземпляров. Время работы отсчитывается от
+`container_started` до `container_stopped`, включая ожидание регистрации.
 
 ## Нагрузка k6 (M2)
 
@@ -104,17 +109,6 @@ python scripts/check_replay.py data/profiles/m2.json results/m2-replay/k6_raw.cs
 ненулевой код при отклонении более 5% хотя бы на одном этапе, ошибках
 запросов или пропусках итераций.
 
-## Остановка
-
-Верните в `targets.conf` строку `server 127.0.0.1:8000 down;` той же
-командой записи, чтобы при следующем запуске Nginx не искал удалённый контейнер.
-Затем выполните:
-
-```sh
-docker stop vkr-target-1
-make down
-```
-
 ## Проверки без Docker
 
 Для теста этапов k6 нужен Node.js 22.11+ в PATH. Пакеты npm не требуются.
@@ -127,3 +121,10 @@ make lint
 ```
 
 Тесты вызывают приложение в памяти. Сеть для тестов не требуется.
+
+## Проверка с Docker
+
+При наличии локальных образов Nginx и vkr-target выполните `make test-docker`
+на свободном стенде с настройками по умолчанию. Тест проверит распределение
+300 запросов между тремя экземплярами, отправит запросы во время уменьшения
+их числа до одного, затем выполнит сброс и проверит журнал событий.
