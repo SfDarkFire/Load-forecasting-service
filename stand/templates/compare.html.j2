@@ -1,13 +1,25 @@
 {% extends "base.html.j2" %}
 {% block title %}Сравнение прогонов{% endblock %}
 {% block header %}<h1>Сравнение прогонов</h1><p>Количество прогонов · {{ runs|length }}</p>{% endblock %}
-{% block css %}@page{size:A4 landscape;margin:10mm}main{max-width:1520px}figure{max-width:960px;margin-inline:auto}{% endblock %}
+{% block css %}
+@page{size:A4 landscape;margin:10mm}
+main{max-width:1520px}
+figure{max-width:960px;margin-inline:auto}
+.wide{table-layout:auto}
+.wide th{overflow-wrap:normal;vertical-align:bottom}
+.wide td:not(:first-child):not(:nth-child(2)){white-space:nowrap}
+.wide th:first-child{width:auto}
+.wide td:first-child{max-width:18em}
+.note{font-size:.85em}
+{% endblock %}
 {% block metrics %}
 <div class="scroll"><table class="wide"><thead><tr>
 <th>Прогон</th><th>Профиль</th><th>N</th><th>k</th>
-{% for key,label in fields %}<th>{{ label }}</th>{% endfor %}<th>Предупреждения</th></tr></thead>
+{% set short = {"slo_violation_share":"Нарушения SLO, %","container_minutes":"Затраты, конт.‑мин","scaling_ops":"Операции","mu_rps":"μ, RPS"} %}
+{% for key,label in fields %}<th>{{ short.get(key,label) }}</th>{% endfor %}<th>Предупреждения</th></tr></thead>
 <tbody>{% for run in runs %}{% set m=run.metrics %}
 <tr><td>{{ m.run_id }}</td><td>{{ m.profile }}</td><td>{{ m.n }}</td><td>{{ m.k|display }}</td>
 {% for key,label in fields %}<td>{{ m[key]|display(key) }}</td>{% endfor %}
 <td>{{ "Да" if m.warnings else "Нет" }}</td></tr>{% endfor %}</tbody></table></div>
+<p class="note">Затраты указаны в контейнеро-минутах. Операции — запуски и остановки экземпляров в окне анализа. μ — пропускная способность экземпляра в запросах в секунду.</p>
 {% endblock %}
