@@ -11,7 +11,8 @@ services:
       - ./runtime/nginx_logs:/var/log/nginx
 
   k6:
-    image: grafana/k6:1.6.1
+    image: ${LOADGEN_IMAGE:-grafana/k6:1.6.1}
+    cpuset: "${LOADGEN_CPUSET:-}"
     profiles: [loadgen]
     networks: [vkr_net]
     environment:

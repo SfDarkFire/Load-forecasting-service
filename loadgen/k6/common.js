@@ -25,7 +25,7 @@ export function request(plan) {
   const elapsed = Date.now() - exec.scenario.startTime;
   const stage = Math.min(plan.count, 1 + Math.floor(elapsed / plan.durationMs));
   http.get(url, {
-    timeout: '5s',
+    timeout: (__ENV.REQUEST_TIMEOUT_S || 5) + 's',
     redirects: 0,
     responseCallback: expected,
     tags: { stage: String(stage) },

@@ -7,3 +7,4 @@ __pycache__/
 /results/*
 /runtime/*
 /nginx/upstream.d/targets.conf
+/config/calibration.json

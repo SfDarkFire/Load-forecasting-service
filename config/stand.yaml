@@ -1,0 +1,39 @@
+time_compression: 10
+step_model_seconds: 60
+target:
+  image: vkr-target:latest
+  cpu_limit: 0.5
+  mem_limit: 256m
+  work_iterations: 58000
+  cpuset: null
+instances:
+  min: 1
+  max: 6
+  drain_seconds: 2
+  startup_delay_model_s: 300
+nginx:
+  container: vkr-nginx
+  public_port: 8080
+  balancing: round_robin
+k6:
+  image: grafana/k6:1.6.1
+  cpuset: null
+  max_vus: 2000
+  pre_allocated_vus: 200
+  request_timeout_s: 5
+calibration:
+  low_rps: 5
+  low_seconds: 30
+  start_rps: 5
+  end_rps: 100
+  step_rps: 5
+  step_seconds: 30
+  slo_factor: 4
+  slo_round_ms: 50
+  max_error_share: 0.01
+analysis:
+  warmup_model_minutes: 2
+  min_requests_per_bin: 20
+  peak_fraction: 0.85
+sampling:
+  cpu_interval_s: 5

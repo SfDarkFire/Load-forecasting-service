@@ -1,9 +1,12 @@
 PYTHON ?= python
 
-.PHONY: build up down test lint
+.PHONY: build up down calibrate test lint
 
 build:
 	docker build -t vkr-target:latest services/target
+
+calibrate:
+	$(PYTHON) -m stand calibrate
 
 up: nginx/upstream.d/targets.conf
 	docker compose up -d nginx
