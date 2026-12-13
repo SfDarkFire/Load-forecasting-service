@@ -10,6 +10,26 @@ services:
       - ./nginx/upstream.d:/etc/nginx/upstream.d:ro
       - ./runtime/nginx_logs:/var/log/nginx
 
+  k6:
+    image: grafana/k6:1.6.1
+    profiles: [loadgen]
+    networks: [vkr_net]
+    environment:
+      K6_NO_USAGE_REPORT: "true"
+      BASE_URL: ${BASE_URL:-http://nginx:80}
+      PROFILE: ${PROFILE:-/profiles/m2.json}
+      TIME_COMPRESSION: ${TIME_COMPRESSION:-10}
+      PRE_ALLOCATED_VUS: ${PRE_ALLOCATED_VUS:-200}
+      MAX_VUS: ${MAX_VUS:-2000}
+      START_RPS: ${START_RPS:-5}
+      END_RPS: ${END_RPS:-100}
+      STEP_RPS: ${STEP_RPS:-5}
+      STEP_SECONDS: ${STEP_SECONDS:-30}
+    volumes:
+      - ./loadgen/k6:/scripts:ro
+      - ./data/profiles:/profiles:ro
+      - ./results:/results
+
 networks:
   vkr_net:
     name: vkr_net

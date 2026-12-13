@@ -1,10 +1,12 @@
 # Стенд для исследования масштабирования веб-сервиса
 
-Этап M1 проверяет время отклика одного экземпляра при фиксированном объёме CPU-работы.
+На этапах M1–M2 стенд измеряет время отклика одного экземпляра
+при ступенчатой нагрузке или воспроизведении заданного профиля.
 
 ```mermaid
 flowchart LR
     client[HTTP-клиент] -->|localhost:8080| nginx[Nginx]
+    k6[k6] -->|vkr_net| nginx
     nginx -->|vkr_net| target[vkr-target-1:8000]
     nginx --> logs[runtime/nginx_logs/access.log]
 ```
@@ -50,6 +52,25 @@ curl -i http://localhost:8080/work
 Для `/work` проверьте код 200, совпадение `X-Instance-Id` с полем
 `instance` и значение `iterations`. [Результаты проверки и параметры](docs/stand.md).
 
+## Нагрузка k6 (M2)
+
+После проверки `/work` создайте каталоги для CSV. В PowerShell используйте
+`New-Item -ItemType Directory -Force results/m2-step,results/m2-replay`,
+в Bash — `mkdir -p results/m2-step results/m2-replay`.
+Для повторных запусков выбирайте новые каталоги, чтобы сохранить предыдущие CSV.
+
+```sh
+docker compose run --rm -e END_RPS=15 -e STEP_SECONDS=4 k6 run --out csv=/results/m2-step/k6_raw.csv /scripts/step.js
+docker compose run --rm k6 run --out csv=/results/m2-replay/k6_raw.csv /scripts/replay.js
+python scripts/check_replay.py data/profiles/m2.json results/m2-replay/k6_raw.csv --k 10
+```
+
+Для другого профиля поместите файл в `data/profiles` и передайте
+`-e PROFILE=/profiles/имя.json -e TIME_COMPRESSION=10` перед именем сервиса
+`k6`. Укажите тот же файл и коэффициент при проверке. Проверка возвращает
+ненулевой код при отклонении более 5% хотя бы на одном этапе, ошибках
+запросов или пропусках итераций. [Формат CSV](docs/results_format.md).
+
 ## Остановка
 
 Верните в `targets.conf` строку `server 127.0.0.1:8000 down;` той же
@@ -63,6 +84,7 @@ make down
 
 ## Проверки без Docker
 
+Для теста этапов k6 нужен Node.js 22.11+ в PATH. Пакеты npm не требуются.
 В активном виртуальном окружении с pip 25.1+ установите зависимости и запустите проверки:
 
 ```sh
@@ -72,4 +94,4 @@ make lint
 ```
 
 Тесты вызывают приложение в памяти. Сеть для тестов не требуется.
-Управление экземпляром на M1 ручное. [Допущения](docs/ASSUMPTIONS.md) · [ТЗ](docs/TZ_stand.md)
+Управление экземпляром пока ручное. [Допущения](docs/ASSUMPTIONS.md) · [ТЗ](docs/TZ_stand.md)
