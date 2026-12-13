@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}{% endblock %}</title>
+<style>
+:root{color-scheme:light dark;--paper:#fff;--bg:#edf2f6;--ink:#172e47;--dim:#51647a;--line:#d7e1eb;--accent:#006962;--warn:#fff2da;--edge:#ae6304}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1120px;margin:3vw auto;background:var(--paper);padding:clamp(16px,4vw,48px);border-top:6px solid var(--accent)}
+header{border-bottom:1px solid var(--line);margin-bottom:20px}
+small{font-weight:700;text-transform:uppercase;letter-spacing:.13em;color:var(--accent)}
+h1{font-size:clamp(21px,3vw,34px);line-height:1.2;overflow-wrap:anywhere;letter-spacing:-.03em}
+h2,summary{font-size:21px;font-weight:650;margin:1.6em 0 .65em;break-after:avoid}
+p{color:var(--dim)}a{color:var(--accent)}
+code{overflow-wrap:anywhere;font-size:.92em}
+aside{padding:10px 14px;border-left:4px solid var(--edge);background:var(--warn);margin:8px 0}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{font-weight:600;color:var(--dim)}thead{background:var(--bg)}
+tr,figure{break-inside:avoid}
+figure{margin:1.6em 0}figcaption{font-size:18px;font-weight:600;margin-bottom:8px}
+img{display:block;width:100%;border:1px solid var(--line);border-radius:8px}
+summary{cursor:pointer;color:var(--accent)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.pair td{text-align:right;font-weight:600}
+.wide{min-width:1180px;table-layout:fixed;font-size:13px}
+.wide th:first-child{width:15%}.wide th,.wide td{padding:8px 5px}
+@media(max-width:720px){.pair{grid-template-columns:1fr;gap:0}main{margin:0}}
+@media screen and (prefers-color-scheme:dark){
+:root{--paper:#152232;--bg:#0e1926;--ink:#e7edf4;--dim:#bbcadb;--line:#36475b;--accent:#71dcd3;--warn:#473018;--edge:#ffc071}}
+@page{size:A4;margin:13mm}
+@media print{
+:root{color-scheme:light}body{background:white;font-size:10pt}main{max-width:none;padding:0;margin:0}
+.scroll{overflow:visible}table{font-size:9pt}th,td{padding:4px}
+.wide{min-width:0;font-size:7pt}.wide th,.wide td{padding:3px 1px}
+figure{margin:10pt auto}img{max-height:105mm;object-fit:contain}
+details::details-content{content-visibility:visible}summary{list-style:none}
+}
+{% block css %}{% endblock %}
+</style>
+<main>
+<header><small>Стенд нагрузочного тестирования</small>{% block header %}{% endblock %}</header>
+{% for warning in warnings %}<aside>{{ warning }}</aside>{% else %}<p>Предупреждений нет</p>{% endfor %}
+{% block metrics %}{% endblock %}
+<h2>Графики</h2>
+{% for title, image in charts %}<figure><figcaption>{{ title }}</figcaption><img src="{{ image }}" alt="{{ title }}"></figure>{% endfor %}
+{% block tail %}{% endblock %}
+</main>
+</html>

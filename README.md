@@ -11,6 +11,10 @@ flowchart LR
     nginx -->|vkr_net| target[vkr-target-1..N:8000]
     stand[Python CLI] -->|Docker SDK| target
     stand -->|upstream и reload| nginx
+    k6 --> csv[CSV]
+    csv --> analysis[Анализ]
+    stand -->|События и CPU| analysis
+    analysis --> results[Метрики, графики и HTML]
     nginx --> logs[runtime/nginx_logs/access.log]
 ```
 
@@ -26,7 +30,74 @@ Python 3.11+ (команда `python`). На Windows запустите Docker D
 python -m pip install --group stand
 make build
 make calibrate
+make demo-profiles
+make run PROFILE=data/profiles/ramp.json N=2
+make run PROFILE=data/profiles/ramp.json N=4
 ```
+
+Для первого запуска нужны доступ к реестру образов и интернет для установки
+зависимостей. Калибровка загрузит образы Nginx и k6. Прогоны используют
+локальные образы. Перед каждым прогоном стенд сбрасывает предыдущие экземпляры.
+Работайте с одним прогоном за раз. После завершения откройте
+`results/<run_id>/report.html` в браузере. Для остановки Nginx выполните
+`make down`.
+
+## Профили нагрузки
+
+Демонстрационные `ramp`, `spike` и `steady` служат только для отладки стенда.
+Их нельзя использовать как экспериментальные данные ВКР. Настройка генератора:
+
+```sh
+python scripts/demo_profile.py --minutes 10 --base-rps 10 --peak-rps 50 --noise 0.5 --seed 1
+python scripts/make_profile.py data/raw/counts.csv --start 30 --length 60 --out data/profiles/window.json
+```
+
+В CSV каждая строка задаёт одну минуту. Заголовок — `minute,count` или
+`timestamp,count`. Параметр `--start` совпадает со значением первого столбца
+первой строки окна, `--length` задаёт число строк. По умолчанию используется
+весь ряд. После перевода в запросы/с пик масштабируется до
+`analysis.peak_fraction × instances.max × mu_rps`. Для явного задания пика
+добавьте, например, `--peak-rps 40`.
+
+## Прогон, анализ и сравнение
+
+Пример запуска с меткой и повторного анализа. Замените A и B именами
+каталогов, которые напечатала команда запуска.
+
+```sh
+python -m stand run --profile data/profiles/ramp.json --n 2 --k 10 --label repeat --policy fixed
+make analyze RUN=results/A
+make report RUN=results/A
+make compare RUNS="results/A results/B"
+python -m stand report --compare results/A results/B --out results/comparison.html
+```
+
+Коэффициент k сжимает время, сохраняя интенсивность в запросах/с. При
+k = 10 модельная минута занимает 6 секунд. Без `--k` используется
+`time_compression` из конфигурации. Число экземпляров постоянно.
+
+| Файлы в каталоге прогона | Содержимое |
+|---|---|
+| `run_meta.json`, `profile.json` | Снимки конфигурации, калибровки и профиля, версии и параметры запуска |
+| `events.jsonl`, `cpu_samples.csv`, `host_samples.csv` | События и загрузка CPU экземпляров и хоста |
+| `k6_raw.csv`, `nginx_access.log` | Измерения клиента и журнал Nginx |
+| `metrics.json`, `series.json` | Итоги и ряды для графиков, включая прогрев в рядах |
+| `plots/*.png`, `report.html` | Три графика и автономный отчёт |
+
+Каждый завершённый прогон добавляет строку в `results/summary.csv`.
+`analyze` повторно рассчитывает метрики и создаёт отчёт из локальных данных.
+`report` обновляет только HTML. Сравнение по умолчанию сохраняется в
+`results/comparison_<дата-время>.html`. Отчёты работают без сети.
+Команда `make clean-results` удаляет весь каталог результатов, включая
+исходные CSV и сводные файлы.
+
+### Ограничения
+
+Все контейнеры и генератор конкурируют за ресурсы одного хоста. В открытой
+модели нагрузки k6 может пропускать итерации. При сжатии времени повышается
+влияние секундной точности меток CSV на распределение запросов по минутам.
+Для анализа выбирайте профиль длиннее периода прогрева. Смена машины,
+образа или ограничений экземпляра требует повторной калибровки.
 
 ## Калибровка
 
@@ -124,7 +195,9 @@ make lint
 
 ## Проверка с Docker
 
-При наличии локальных образов Nginx и vkr-target выполните `make test-docker`
+После калибровки при наличии локальных образов Nginx, k6 и vkr-target выполните `make test-docker`
 на свободном стенде с настройками по умолчанию. Тест проверит распределение
 300 запросов между тремя экземплярами, отправит запросы во время уменьшения
 их числа до одного, затем выполнит сброс и проверит журнал событий.
+Отдельный тест воспроизведёт две модельные минуты на двух экземплярах
+и проверит файлы прогона.

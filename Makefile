@@ -1,6 +1,6 @@
 PYTHON ?= python
 
-.PHONY: build up down scale status reset calibrate test lint test-docker
+.PHONY: build up down scale status reset calibrate test lint test-docker demo-profiles run analyze report compare clean-results
 
 build:
 	docker build -t vkr-target:latest services/target
@@ -10,6 +10,21 @@ calibrate up down status reset:
 
 scale:
 	$(PYTHON) -m stand scale --n $(N)
+
+demo-profiles:
+	$(PYTHON) -m scripts.demo_profile
+
+run:
+	$(PYTHON) -m stand run --profile "$(PROFILE)" --n $(N) $(if $(K),--k $(K)) $(if $(LABEL),--label "$(LABEL)")
+
+analyze report:
+	$(PYTHON) -m stand $@ "$(RUN)"
+
+compare:
+	$(PYTHON) -m stand report --compare $(RUNS) $(if $(OUT),--out "$(OUT)")
+
+clean-results:
+	$(PYTHON) -c "from pathlib import Path; import shutil; p=Path('results'); shutil.rmtree(p) if p.is_dir() else None"
 
 test-docker:
 	$(PYTHON) -m pytest -m docker -s

@@ -1,0 +1,33 @@
+{% extends "base.html.j2" %}
+{% set warnings = metrics.warnings %}
+{% block title %}Прогон {{ metrics.run_id }}{% endblock %}
+{% block header %}
+<h1>{{ metrics.run_id }}</h1>
+<p>{{ meta.date }} · Профиль {{ metrics.profile }} · N = {{ metrics.n }} · k = {{ metrics.k|display }}</p>
+<p>Коммит <code>{{ meta.git_commit or "нет данных" }}{% if meta.dirty %} (dirty){% endif %}</code></p>
+{% endblock %}
+{% block metrics %}
+<h2>Ключевые метрики</h2>
+<div class="pair">
+{% for group in [fields[:6],fields[6:]] %}
+<table><tbody>{% for key,label in group %}<tr><th>{{ label }}</th><td>{{ metrics[key]|display(key) }}</td></tr>{% endfor %}</tbody></table>
+{% endfor %}
+</div>
+{% endblock %}
+{% block tail %}
+<details open><summary>p95 по модельным минутам</summary>
+<table><thead><tr><th>Минута</th><th>p95, мс</th></tr></thead><tbody>
+{% for value in metrics.latency_p95_by_minute %}<tr><td>{{ loop.index+series.warmup }}</td><td>{{ value|display }}</td></tr>{% endfor %}
+</tbody></table></details>
+<h2>События экземпляров</h2>
+<div class="scroll"><table><thead><tr><th>Время</th><th>Событие</th><th>Экземпляр</th><th>Запущено</th><th>В Nginx</th></tr></thead>
+<tbody>{% for e in events[:100] %}<tr><td>{{ e.t_epoch|clock }}</td><td>{{ e.event }}</td><td>{{ e.instance or "—" }}</td><td>{{ e.n_running }}</td><td>{{ e.n_registered }}</td></tr>{% endfor %}</tbody></table></div>
+{% if events|length>100 %}<p><a href="events.jsonl">Все события в events.jsonl</a></p>{% endif %}
+{% for title, rows in settings %}<h2>{{ title }}</h2>
+<table><tbody>{% for key,value in rows %}<tr><th><code>{{ key }}</code></th><td>{{ value|display }}</td></tr>{% endfor %}</tbody></table>
+{% endfor %}
+<h2>Как считаются метрики</h2>
+<p>Прогрев занимает {{ series.warmup }} модельных минут с начала профиля. Эти минуты видны на графиках и исключены из итоговых метрик. Модельное время в минутах равно числу секунд с первой метки CSV k6, умноженному на k и делённому на 60.</p>
+<p>Нарушение SLO — ответ дольше {{ metrics.slo_ms }} мс, код HTTP, отличный от 200, или таймаут. Процентили рассчитаны по ответам HTTP 200. Прочерк в поминутной таблице означает менее {{ meta.config.analysis.min_requests_per_bin }} таких ответов.</p>
+<p>Контейнеро-минуты — суммарное время работы экземпляров в окне анализа в модельных минутах. Пропуски k6 учитываются отдельно от отправленных запросов.</p>
+{% endblock %}

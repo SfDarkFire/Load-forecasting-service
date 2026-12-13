@@ -8,3 +8,6 @@ __pycache__/
 /runtime/*
 /nginx/upstream.d/targets.conf
 /config/calibration.json
+/data/profiles/ramp.json
+/data/profiles/steady.json
+/data/profiles/spike.json
