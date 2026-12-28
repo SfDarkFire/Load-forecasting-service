@@ -186,7 +186,7 @@ python scripts/check_replay.py data/profiles/m2.json results/m2-replay/k6_raw.cs
 В активном виртуальном окружении с pip 25.1+ установите зависимости и запустите проверки:
 
 ```sh
-python -m pip install -r services/target/requirements.txt --group dev --group stand
+python -m pip install -r services/target/requirements.txt --group dev --group stand --group data
 make test
 make lint
 ```
@@ -201,3 +201,26 @@ make lint
 их числа до одного, затем выполнит сброс и проверит журнал событий.
 Отдельный тест воспроизведёт две модельные минуты на двух экземплярах
 и проверит файлы прогона.
+
+## Трасса Azure Functions 2019
+
+Источник — [Azure Functions Trace 2019](https://github.com/Azure/AzurePublicDataset/blob/master/AzureFunctionsDataset2019.md), [CC BY](https://github.com/Azure/AzurePublicDataset/blob/master/LICENSE).
+Публикация — Shahrad et al., [Serverless in the Wild](https://www.usenix.org/conference/atc20/presentation/shahrad), USENIX ATC 2020.
+
+В виртуальном окружении из корня проекта выполните команды ниже.
+
+```console
+python -m pip install --group data
+make data-download
+```
+
+Команда показывает размер и запрашивает подтверждение. Для запуска без вопроса используйте
+`make data-download YES=1`. При наличии локального архива выполните
+`make data-download ARCHIVE="путь/к/архиву.tar.xz"`.
+Эквиваленты без Make — `python -m workload download` и
+`python -m workload download --archive "путь/к/архиву.tar.xz"`.
+
+В `data/raw/azure2019/` появятся проверенные файлы вызовов за 14 суток.
+Параметры заданы в `config/data.yaml`. Для чтения суток вызовите
+`workload.load.read_day(path)` с путём типа `pathlib.Path`. Функция читает CSV
+частями и возвращает таблицу HTTP-функций с поминутными счётчиками.

@@ -1,0 +1,21 @@
+dataset:
+  raw_dir: data/raw/azure2019
+  trigger: http
+  days: 14
+  minutes_per_day: 1440
+selection:                       # предварительные пороги, не подбирать под результат
+  require_all_days: true         # приложение присутствует во всех 14 файлах
+  min_mean_per_min: 10
+  max_zero_share: 0.02
+  min_daily_corr: null           # например 0.3; null – не применять
+  max_candidates: 20
+selected_apps: []                # заполняет автор после просмотра графиков (до 2)
+windows:
+  window_minutes: 180
+  window_step: 15
+  growth:
+    min_trend_r2: 0.6
+  spike:
+    spike_level: 2.0
+    max_spike_minutes: 20
+selected_windows: []             # заполняет автор: [{app: <hash>, type: growth|spike, start_minute: N}]

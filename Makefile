@@ -5,6 +5,10 @@ PYTHON ?= python
 build:
 	docker build -t vkr-target:latest services/target
 
+.PHONY: data-download
+data-download:
+	$(PYTHON) -m workload download $(if $(ARCHIVE),--archive "$(ARCHIVE)") $(if $(filter 1,$(YES)),--yes)
+
 calibrate up down status reset:
 	$(PYTHON) -m stand $@
 

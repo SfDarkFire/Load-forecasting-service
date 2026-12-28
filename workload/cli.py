@@ -1,0 +1,43 @@
+"""Подготовка данных нагрузки."""
+
+import argparse
+import csv
+import logging
+import lzma
+import tarfile
+from pathlib import Path
+
+import yaml
+
+from .download import fetch, unpack
+from .load import load_dataset
+
+logger = logging.getLogger(__name__)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(required=True)
+    download = commands.add_parser("download", help="Получить файлы Azure Functions 2019")
+    download.add_argument("--archive", type=Path, help="Путь к локальному архиву tar.xz")
+    download.add_argument("--yes", action="store_true", help="Скачать без вопроса")
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    try:
+        dataset = load_dataset()
+        archive = args.archive or fetch(dataset.raw_dir, args.yes)
+        if archive is None:
+            return
+        files = unpack(archive, dataset)
+        logger.info("Проверено файлов: %d. Каталог: %s", len(files), dataset.raw_dir)
+    except (
+        ValueError,
+        TypeError,
+        OSError,
+        tarfile.TarError,
+        EOFError,
+        lzma.LZMAError,
+        csv.Error,
+        yaml.YAMLError,
+    ) as exc:
+        parser.error(str(exc) or "Ввод или архив неожиданно закончился")
