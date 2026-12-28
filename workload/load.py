@@ -16,19 +16,26 @@ FIELDS = ["HashOwner", "HashApp", "HashFunction", "Trigger"]
 
 class Dataset(Settings):
     raw_dir: Path
+    interim_dir: Path = ROOT / "data/interim"
     days: PositiveInt
     minutes_per_day: PositiveInt
     trigger: Literal["http"]
 
 
-def load_dataset(path: Path = ROOT / "config/data.yaml") -> Dataset:
+CONFIG = ROOT / "config/data.yaml"
+
+
+def load_dataset(path: Path = CONFIG) -> Dataset:
     config = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(config, dict) or not isinstance(config.get("dataset"), dict):
         raise TypeError("Ожидается раздел dataset в конфигурации")
     data = config["dataset"]
     if not isinstance(data.get("raw_dir"), str) or not data["raw_dir"].strip():
         raise ValueError("Укажите dataset.raw_dir")
-    return Dataset.model_validate({**data, "raw_dir": ROOT / data["raw_dir"]})
+    for key in ("raw_dir", "interim_dir"):
+        if key in data:
+            data[key] = ROOT / data[key]
+    return Dataset.model_validate(data)
 
 
 def check_schema(path: Path, dataset: Dataset) -> list[str]:

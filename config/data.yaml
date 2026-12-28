@@ -1,5 +1,6 @@
 dataset:
   raw_dir: data/raw/azure2019
+  interim_dir: data/interim
   trigger: http
   days: 14
   minutes_per_day: 1440

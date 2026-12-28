@@ -17,7 +17,8 @@ logger = logging.getLogger(__name__)
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    commands = parser.add_subparsers(required=True)
+    commands = parser.add_subparsers(required=True, dest="command")
+    commands.add_parser("stats", help="Рассчитать статистику и построить графики кандидатов")
     download = commands.add_parser("download", help="Получить файлы Azure Functions 2019")
     download.add_argument("--archive", type=Path, help="Путь к локальному архиву tar.xz")
     download.add_argument("--yes", action="store_true", help="Скачать без вопроса")
@@ -25,6 +26,11 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     try:
         dataset = load_dataset()
+        if args.command == "stats":
+            from .stats import run
+
+            run(dataset)
+            return
         archive = args.archive or fetch(dataset.raw_dir, args.yes)
         if archive is None:
             return

@@ -5,7 +5,10 @@ PYTHON ?= python
 build:
 	docker build -t vkr-target:latest services/target
 
-.PHONY: data-download
+.PHONY: data-download data-stats
+data-stats:
+	$(PYTHON) -m workload stats
+
 data-download:
 	$(PYTHON) -m workload download $(if $(ARCHIVE),--archive "$(ARCHIVE)") $(if $(filter 1,$(YES)),--yes)
 
