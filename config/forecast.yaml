@@ -1,0 +1,4 @@
+split:
+  train_days: [1, 10]
+  val_days: [11, 12]
+  test_days: [13, 14]

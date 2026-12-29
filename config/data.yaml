@@ -1,6 +1,7 @@
 dataset:
   raw_dir: data/raw/azure2019
   interim_dir: data/interim
+  series_dir: data/series
   trigger: http
   days: 14
   minutes_per_day: 1440
@@ -10,7 +11,9 @@ selection:                       # предварительные пороги, 
   max_zero_share: 0.02
   min_daily_corr: null           # например 0.3; null – не применять
   max_candidates: 20
-selected_apps: []                # заполняет автор после просмотра графиков (до 2)
+selected_apps:
+  - e7a26f46bfb1378c0ef7c41d4cb342fbd7c4bf370efd5dd99e429f681370ef64
+  - a4a1ebab95764c62872c9e96c2b4ea819b97dcaaad62098713ada5cd6e9cfc9d
 windows:
   window_minutes: 180
   window_step: 15

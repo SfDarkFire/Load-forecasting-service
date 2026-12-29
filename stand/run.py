@@ -21,11 +21,11 @@ import psutil
 from docker.models.containers import Container
 
 from .analyze import analyze, append_summary
-from .calibrate import git_revision
 from .config import ROOT, Config
 from .events import write_event
 from .instances import InstanceManager
 from .profiles import Profile
+from .version import git_revision
 
 logger = logging.getLogger(__name__)
 ACCESS = ROOT / "runtime/nginx_logs/access.log"

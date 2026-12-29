@@ -17,6 +17,7 @@ FIELDS = ["HashOwner", "HashApp", "HashFunction", "Trigger"]
 class Dataset(Settings):
     raw_dir: Path
     interim_dir: Path = ROOT / "data/interim"
+    series_dir: Path = ROOT / "data/series"
     days: PositiveInt
     minutes_per_day: PositiveInt
     trigger: Literal["http"]
@@ -32,7 +33,7 @@ def load_dataset(path: Path = CONFIG) -> Dataset:
     data = config["dataset"]
     if not isinstance(data.get("raw_dir"), str) or not data["raw_dir"].strip():
         raise ValueError("Укажите dataset.raw_dir")
-    for key in ("raw_dir", "interim_dir"):
+    for key in ("raw_dir", "interim_dir", "series_dir"):
         if key in data:
             data[key] = ROOT / data[key]
     return Dataset.model_validate(data)

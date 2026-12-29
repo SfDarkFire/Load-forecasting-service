@@ -4,7 +4,6 @@ import csv
 import json
 import logging
 import math
-import subprocess
 from contextlib import closing
 from dataclasses import asdict, dataclass
 from datetime import datetime
@@ -16,6 +15,7 @@ import numpy as np
 
 from .config import ROOT, Calibration, Config
 from .measurement import run_load, single_target
+from .version import git_revision
 
 logger = logging.getLogger(__name__)
 
@@ -109,15 +109,6 @@ def save_stages(directory: Path, stages: list[Stage], slo: int) -> None:
     ax.grid(alpha=0.25, which="both")
     ax.legend()
     fig.savefig(directory / "stages.png", dpi=150)
-
-
-def git_revision() -> str | None:
-    try:
-        return subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL
-        ).strip()
-    except (OSError, subprocess.CalledProcessError):
-        return None
 
 
 def calibrate(config: Config) -> None:

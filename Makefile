@@ -5,7 +5,10 @@ PYTHON ?= python
 build:
 	docker build -t vkr-target:latest services/target
 
-.PHONY: data-download data-stats
+.PHONY: data-download data-stats data-export
+data-export:
+	$(PYTHON) -m workload export-series
+
 data-stats:
 	$(PYTHON) -m workload stats
 
