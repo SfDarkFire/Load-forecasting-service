@@ -1,3 +1,9 @@
+horizon: 15
+max_window_start: 5
+first_origin: 1440
+features:
+  lags: [0, 1, 2, 3, 4, 5, 10, 15, 30, 60]
+  windows: [5, 15, 60]
 split:
   train_days: [1, 10]
   val_days: [11, 12]
