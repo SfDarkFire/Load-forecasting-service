@@ -186,7 +186,7 @@ python scripts/check_replay.py data/profiles/m2.json results/m2-replay/k6_raw.cs
 В активном виртуальном окружении с pip 25.1+ установите зависимости и запустите проверки:
 
 ```sh
-python -m pip install -r services/target/requirements.txt --group dev --group stand --group data
+python -m pip install -r services/target/requirements.txt --group dev --group stand --group forecast
 make test
 make lint
 ```
@@ -310,3 +310,40 @@ make data-download
 `rate_rps`. Для минуты i выполняется равенство
 `rate_rps[i] = counts_per_min[i] × scale_factor / 60`.
 Коэффициент рассчитывается отдельно для каждого профиля.
+
+## Оценка прогноза нагрузки
+
+Из корня проекта в виртуальном окружении установите зависимости и запустите
+оценку для каждого экспортированного ряда. Docker для обучения не нужен.
+
+```console
+python -m pip install --group forecast
+python -m forecasting evaluate --series data/series/e7a26f46.csv
+python -m forecasting evaluate --series data/series/a4a1ebab.csv
+```
+
+Эквивалент для одного ряда — `make forecast-evaluate SERIES=data/series/e7a26f46.csv`.
+Параметры находятся в [config/forecast.yaml](config/forecast.yaml).
+На каждом окне LightGBM обучается заново на всех горизонтах от 1 до 15 минут.
+Тестовые сутки идут сразу после обучения. Границы включительны.
+
+| Окно | Обучение | Тест |
+|---|---|---|
+| 1 | 1–8 | 9–10 |
+| 2 | 1–10 | 11–12 |
+| 3 | 1–12 | 13–14 |
+
+В тесте используются моменты, для которых все 15 будущих значений попадают
+в то же окно. Сравнение включает последнее известное значение, суточный
+прогноз, среднее за 15 минут и LightGBM. Для каждого приложения в
+`results/forecast/<имя ряда>/` формируются следующие файлы.
+
+- `metrics_by_window.csv` и `metrics_by_horizon.csv` содержат метрики по окнам и горизонтам.
+- `metrics_summary.csv` содержит средние и стандартные отклонения по окнам.
+- `predictions_window3.csv` содержит индексы t и h, факты и четыре прогноза для третьего окна.
+- Графики PNG показывают ряды для горизонтов 5 и 15 минут, среднюю MAE по горизонтам,
+  распределение ошибок и важность признаков по суммарному уменьшению функции потерь.
+
+Модель третьего окна и параметры обучения сохраняются в
+`models/<имя ряда>/lgbm_h15.joblib` и `models/<имя ряда>/model_meta.json`.
+При повторном запуске файлы для данного ряда обновляются.
