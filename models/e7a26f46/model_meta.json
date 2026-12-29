@@ -1,0 +1,343 @@
+{
+  "series": "e7a26f46",
+  "series_sha256": "383500e4a3ea4a598399a8ecb7e885e7c5587ed96e6be37b9320befc70a81622",
+  "model_file": "lgbm_h15.joblib",
+  "git_commit": "37013924041078f86cf1ad5b3e6b53cd90131b19",
+  "trained_at": "2026-12-29T14:04:45.153343+03:00",
+  "versions": {
+    "python": "3.13.0",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scipy": "1.18.1",
+    "lightgbm": "4.7.0",
+    "scikit-learn": "1.10.0",
+    "joblib": "1.6.0",
+    "matplotlib": "3.10.8",
+    "pydantic": "2.14.4",
+    "pyyaml": "6.0.3"
+  },
+  "features": [
+    "h",
+    "lag_0",
+    "lag_1",
+    "lag_2",
+    "lag_3",
+    "lag_4",
+    "lag_5",
+    "lag_10",
+    "lag_15",
+    "lag_30",
+    "lag_60",
+    "roll_mean_5",
+    "roll_std_5",
+    "roll_mean_15",
+    "roll_std_15",
+    "roll_mean_60",
+    "roll_std_60",
+    "diff_5",
+    "diff_15",
+    "mod_sin",
+    "mod_cos",
+    "seasonal_same_time",
+    "seasonal_nb_mean",
+    "level_ratio_1d"
+  ],
+  "parameters": {
+    "boosting_type": "gbdt",
+    "class_weight": null,
+    "colsample_bytree": 0.8,
+    "importance_type": "split",
+    "learning_rate": 0.05,
+    "max_depth": -1,
+    "min_child_samples": 50,
+    "min_child_weight": 0.001,
+    "min_split_gain": 0.0,
+    "n_estimators": 300,
+    "n_jobs": 4,
+    "num_leaves": 31,
+    "objective": null,
+    "random_state": 42,
+    "reg_alpha": 0.0,
+    "reg_lambda": 0.0,
+    "subsample": 0.8,
+    "subsample_for_bin": 200000,
+    "subsample_freq": 1,
+    "deterministic": true,
+    "force_row_wise": true,
+    "verbosity": -1
+  },
+  "config": {
+    "horizon": 15,
+    "max_window_start": 5,
+    "first_origin": 1440,
+    "features": {
+      "lags": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        15,
+        30,
+        60
+      ],
+      "windows": [
+        5,
+        15,
+        60
+      ]
+    },
+    "split": {
+      "train_days": [
+        1,
+        10
+      ],
+      "val_days": [
+        11,
+        12
+      ],
+      "test_days": [
+        13,
+        14
+      ]
+    },
+    "rolling_windows": [
+      {
+        "train": [
+          1,
+          8
+        ],
+        "test": [
+          9,
+          10
+        ]
+      },
+      {
+        "train": [
+          1,
+          10
+        ],
+        "test": [
+          11,
+          12
+        ]
+      },
+      {
+        "train": [
+          1,
+          12
+        ],
+        "test": [
+          13,
+          14
+        ]
+      }
+    ],
+    "model": {
+      "n_estimators": 300,
+      "learning_rate": 0.05,
+      "num_leaves": 31,
+      "min_child_samples": 50,
+      "subsample": 0.8,
+      "subsample_freq": 1,
+      "colsample_bytree": 0.8,
+      "random_state": 42,
+      "n_jobs": 4
+    },
+    "clip_min": 0.0,
+    "models_dir": "models",
+    "results_dir": "results/forecast"
+  },
+  "train_days": [
+    1,
+    12
+  ],
+  "test_days": [
+    13,
+    14
+  ],
+  "metrics_window3": {
+    "overall": {
+      "mae": 674.8638052697652,
+      "rmse": 997.9762336105899,
+      "wape": 0.07730978944397895,
+      "mape": 0.07748756422377907,
+      "mape_excluded": 0,
+      "mape_note": null,
+      "bias": 130.91709506528636,
+      "underestimation_share": 0.39692844677137873,
+      "mae_max": 900.9513413588634,
+      "bias_max": -772.1191403612332,
+      "underestimation_share_max": 0.8425828970331588
+    },
+    "by_horizon": [
+      {
+        "h": 1,
+        "mae": 564.178515249405,
+        "rmse": 760.256823527851,
+        "wape": 0.06463514929785791,
+        "mape": 0.06765202478835626,
+        "mape_excluded": 0,
+        "mape_note": null,
+        "bias": 127.94549293719227,
+        "underestimation_share": 0.3944153577661431
+      },
+      {
+        "h": 2,
+        "mae": 593.3686753958297,
+        "rmse": 810.5924432082261,
+        "wape": 0.06798162446086821,
+        "mape": 0.07040141774600141,
+        "mape_excluded": 0,
+        "mape_note": null,
+        "bias": 122.40502477944457,
+        "underestimation_share": 0.39546247818499125
+      },
+      {
+        "h": 3,
+        "mae": 608.8955087181006,
+        "rmse": 842.3462392065393,
+        "wape": 0.06975867906793952,
+        "mape": 0.07180386574057382,
+        "mape_excluded": 0,
+        "mape_note": null,
+        "bias": 122.33813941582373,
+        "underestimation_share": 0.3968586387434555
+      },
+      {
+        "h": 4,
+        "mae": 620.4726565790064,
+        "rmse": 871.2271906515218,
+        "wape": 0.07108411615112405,
+        "mape": 0.07280636341688777,
+        "mape_excluded": 0,
+        "mape_note": null,
+        "bias": 122.20903925570029,
+        "underestimation_share": 0.4006980802792321
+      },
+      {
+        "h": 5,
+        "mae": 637.5999540319608,
+        "rmse": 901.4556117129638,
+        "wape": 0.07304339246643515,
+        "mape": 0.0742189928196666,
+        "mape_excluded": 0,
+        "mape_note": null,
+        "bias": 124.38887596667617,
+        "underestimation_share": 0.3961605584642234
+      },
+      {
+        "h": 6,
+        "mae": 656.0534075928775,
+        "rmse": 938.0680227131475,
+        "wape": 0.07515345771579077,
+        "mape": 0.0761051886018233,
+        "mape_excluded": 0,
+        "mape_note": null,
+        "bias": 126.94265654418726,
+        "underestimation_share": 0.39895287958115183
+      },
+      {
+        "h": 7,
+        "mae": 669.4887322332775,
+        "rmse": 967.9227704285378,
+        "wape": 0.07669237897739935,
+        "mape": 0.0770911098986101,
+        "mape_excluded": 0,
+        "mape_note": null,
+        "bias": 129.38702700366514,
+        "underestimation_share": 0.3947643979057592
+      },
+      {
+        "h": 8,
+        "mae": 677.6277027124332,
+        "rmse": 993.9366797266318,
+        "wape": 0.0776236290599397,
+        "mape": 0.07767011928153396,
+        "mape_excluded": 0,
+        "mape_note": null,
+        "bias": 131.032404868845,
+        "underestimation_share": 0.3982547993019197
+      },
+      {
+        "h": 9,
+        "mae": 695.943399062772,
+        "rmse": 1027.787371798159,
+        "wape": 0.07972476709724577,
+        "mape": 0.07928079541745126,
+        "mape_excluded": 0,
+        "mape_note": null,
+        "bias": 132.55809427160676,
+        "underestimation_share": 0.3958115183246073
+      },
+      {
+        "h": 10,
+        "mae": 706.8851361368187,
+        "rmse": 1053.8917745765461,
+        "wape": 0.08097825190903368,
+        "mape": 0.08036566170858822,
+        "mape_excluded": 0,
+        "mape_note": null,
+        "bias": 134.4456655051883,
+        "underestimation_share": 0.3944153577661431
+      },
+      {
+        "h": 11,
+        "mae": 718.8534767215353,
+        "rmse": 1082.2198347057551,
+        "wape": 0.08234725120776872,
+        "mape": 0.08143696919816369,
+        "mape_excluded": 0,
+        "mape_note": null,
+        "bias": 137.2505406078487,
+        "underestimation_share": 0.39511343804537524
+      },
+      {
+        "h": 12,
+        "mae": 727.3805787499336,
+        "rmse": 1108.4621203560928,
+        "wape": 0.08332076657909067,
+        "mape": 0.0820928720289792,
+        "mape_excluded": 0,
+        "mape_note": null,
+        "bias": 136.62346404350797,
+        "underestimation_share": 0.39965095986038396
+      },
+      {
+        "h": 13,
+        "mae": 739.6589219206414,
+        "rmse": 1134.0765787377406,
+        "wape": 0.0847261180571695,
+        "mape": 0.08309007602989968,
+        "mape_excluded": 0,
+        "mape_note": null,
+        "bias": 137.3038862953854,
+        "underestimation_share": 0.39755671902268763
+      },
+      {
+        "h": 14,
+        "mae": 747.3811586042445,
+        "rmse": 1161.5207103001408,
+        "wape": 0.08560987699272526,
+        "mape": 0.08365183833416982,
+        "mape_excluded": 0,
+        "mape_note": null,
+        "bias": 138.84756868361134,
+        "underestimation_share": 0.39790575916230364
+      },
+      {
+        "h": 15,
+        "mae": 759.1692553376404,
+        "rmse": 1190.0221005278026,
+        "wape": 0.08696180298923321,
+        "mape": 0.08464616834598104,
+        "mape_excluded": 0,
+        "mape_note": null,
+        "bias": 140.07854580061266,
+        "underestimation_share": 0.39790575916230364
+      }
+    ]
+  }
+}
