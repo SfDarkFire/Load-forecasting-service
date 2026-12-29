@@ -347,3 +347,49 @@ python -m forecasting evaluate --series data/series/a4a1ebab.csv
 Модель третьего окна и параметры обучения сохраняются в
 `models/<имя ряда>/lgbm_h15.joblib` и `models/<имя ряда>/model_meta.json`.
 При повторном запуске файлы для данного ряда обновляются.
+
+## Использование сохранённых моделей
+
+Для прогноза выбран LightGBM (`deploy_model: lgbm`). Установите группу
+`forecast` из раздела об оценке. Чтобы использовать сохранённые в репозитории
+модели, из корня проекта выполните команды ниже.
+
+```console
+python -m forecasting predict --series data/series/e7a26f46.csv --t 19410
+python -m forecasting predict --series data/series/a4a1ebab.csv --t 18900 --model models/a4a1ebab
+```
+
+Команда выводит CSV с полями `t,h,forecast,y_true`. Номер t отсчитывается
+от нуля и обозначает последнюю известную минуту. Число вызовов за минуту
+прогнозируется для t+1…t+15. Пустое поле факта означает, что целевая
+минута выходит за конец ряда. Без `--model` каталог определяется именем CSV.
+Загружайте только доверенные файлы joblib.
+
+```python
+import pandas as pd
+from forecasting.inference import ForecastModel
+
+model = ForecastModel.load("models/e7a26f46")
+counts = pd.read_csv("data/series/e7a26f46.csv")["count"].to_numpy()
+t = 19410
+history = counts[t + 1 - model.min_history : t + 1]
+prediction = model.predict(history, now_minute_of_day=t % 1440)
+```
+
+Для обеих моделей нужны 1500 последовательных минут истории. Передавайте
+исходные числа вызовов по минутам, до масштабирования для стенда.
+
+### Автономный отчёт
+
+После оценки выполните `python -m forecasting report --series data/series/e7a26f46.csv`.
+Файл `results/forecast/e7a26f46/forecast_report.html` можно открыть локально
+и перенести отдельно от CSV и PNG. Для второго ряда замените имя на `a4a1ebab`.
+При чистом клонировании сначала запустите оценку, поскольку промежуточные
+результаты в Git не хранятся.
+
+| Команда | Действие |
+|---|---|
+| `make data` | После скачивания трассы пересчитать статистику, ряды, окна и профили по сохранённому выбору. Без калибровки задайте `PEAK_RPS`. |
+| `make forecast SERIES=data/series/e7a26f46.csv` | Повторить обучение, оценку и сборку отчёта. Обновляет также файлы модели. |
+| `make forecast-report SERIES=data/series/e7a26f46.csv` | Пересобрать отчёт по готовым таблицам и графикам. |
+| `make forecast-predict SERIES=data/series/e7a26f46.csv T=19410` | Вывести прогноз сохранённой модели. Для явного пути задайте `MODEL`. |

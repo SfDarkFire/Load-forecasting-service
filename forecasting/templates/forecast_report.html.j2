@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Прогноз нагрузки · {{ name }}</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f7;color:#182f42;font:16px/1.55 "Segoe UI",Arial,sans-serif}
+main,header>div{max-width:1160px;margin:auto;padding:28px 4%}
+header{background:#122e43;color:white;border-bottom:5px solid #26988a}
+header p{margin:0;color:#bce4e1}h1{font-size:clamp(28px,4vw,44px);line-height:1.15;margin:12px 0}
+h2{font-size:24px;margin:0 0 12px}h3{font-size:18px;margin:18px 0 8px}
+nav{display:flex;gap:14px 24px;flex-wrap:wrap;margin-bottom:24px}
+a{color:#006a65;text-underline-offset:4px}
+section{background:white;border:1px solid #d6e0e5;border-radius:10px;padding:clamp(14px,3vw,30px);margin-bottom:20px}
+p{margin:8px 0 16px}.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{text-align:right;padding:8px 10px;border-bottom:1px solid #e1e9ed}
+th{background:#e8f1f3;color:#274859}th:first-child,td:first-child{text-align:left}
+tbody tr:nth-child(even){background:#f7f9fa}
+small{display:block;color:#465f70;font-size:14px;margin:12px 0}
+aside{border-left:4px solid #b8752d;background:#fff6e8;padding:12px 16px;margin:12px 0}
+details{margin-top:14px}summary{cursor:pointer;color:#006a65;font-weight:600;padding:10px 0}
+img{display:block;max-width:100%;height:auto;margin:auto}figure{margin:24px 0;break-inside:avoid}
+figcaption{font-size:18px;font-weight:600;margin-bottom:12px}
+code{overflow-wrap:anywhere}footer{color:#425969}
+@media print{body{background:white}nav{display:none}section{border:0;padding:0}tr,h2,h3{break-inside:avoid}table{font-size:10px}td,th{padding:4px}}
+</style>
+</head>
+<body>
+<header><div><p>Azure Functions 2019 · Приложение {{ name }}</p>
+<h1>Прогноз нагрузки</h1>
+<p>Горизонт от 1 до {{ cfg.horizon }} мин · 3 временных окна · 4 метода</p></div></header>
+<main>
+<nav><a href="#summary">Сводка</a><a href="#windows">Окна</a><a href="#peak">Максимумы</a><a href="#horizons">Горизонты</a><a href="#plots">Графики</a><a href="#method">Методика</a></nav>
+<section id="summary">
+<h2>Средние ошибки по трём окнам</h2>
+<p>Прогнозируется число HTTP-вызовов приложения за минуту. Для каждой точки отсчёта известна нагрузка до этой минуты включительно.</p>
+{% macro headers() %}<th>Метод</th><th>MAE</th><th>RMSE</th><th>WAPE, %</th><th>MAPE, %</th><th>Смещение</th><th>Занижения, %</th>{% endmacro %}
+{% macro values(r) %}<td>{{ names[r.model] }}</td><td>{{ number(r.mae) }}</td><td>{{ number(r.rmse) }}</td><td>{{ number(r.wape,true) }}</td><td>{{ number(r.mape,true) }}</td><td>{{ number(r.bias) }}</td><td>{{ number(r.underestimation_share,true) }}</td>{% endmacro %}
+<div class="scroll"><table><thead><tr>{{ headers() }}</tr></thead><tbody>
+{% for r in summary %}<tr><td>{{ names[r.model] }}</td>
+{% for k in ['mae','rmse','wape','mape','bias','underestimation_share'] %}<td>{{ number(r[k+'_mean'],k in ['wape','mape','underestimation_share']) }}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div>
+<small>MAE — средний модуль ошибки, RMSE — корень из средней квадратичной ошибки. Смещение — средняя разность прогноза и факта. Эти показатели измерены в вызовах за минуту. Занижения — доля прогнозов ниже факта.</small>
+<small>WAPE делит сумму абсолютных ошибок на сумму фактических значений. MAPE усредняет относительные ошибки для положительных значений. Прочерк означает, что показатель не определён.</small>
+{% if warnings %}<aside><strong>Что учитывать при чтении</strong>{% for warning in warnings %}<div>{{ warning }}</div>{% endfor %}</aside>{% endif %}
+</section>
+<section id="windows"><h2>Оценка по временным окнам</h2>
+<p>Каждое окно содержит {{ origins }} точек отсчёта и {{ pairs }} пар «момент прогноза, горизонт» на метод. В тест включены только полные горизонты.</p>
+{% for w in cfg.rolling_windows %}{% set i=loop.index %}
+<h3>Окно {{ i }} · обучение на сутках {{ w.train|join('–') }}, тест на сутках {{ w.test|join('–') }}</h3>
+<div class="scroll"><table><thead><tr>{{ headers() }}</tr></thead><tbody>
+{% for r in scores if r.window==i %}<tr>{{ values(r) }}</tr>{% endfor %}
+</tbody></table></div>{% endfor %}
+</section>
+<section id="peak"><h2>Ошибки прогноза максимума</h2>
+<p>Для каждой точки отсчёта сравниваются максимумы прогноза и факта от {{ cfg.max_window_start }}-й до {{ cfg.horizon }}-й минуты включительно. Время их достижения может различаться.</p>
+<div class="scroll"><table><thead><tr><th>Окно</th><th>Метод</th><th>MAE максимума</th><th>Смещение</th><th>Занижения, %</th></tr></thead><tbody>
+{% for r in scores %}<tr><td>{{ r.window }}</td><td>{{ names[r.model] }}</td><td>{{ number(r.mae_max) }}</td><td>{{ number(r.bias_max) }}</td><td>{{ number(r.underestimation_share_max,true) }}</td></tr>{% endfor %}
+</tbody></table></div></section>
+<section id="horizons"><h2>Ошибки по горизонтам</h2>
+<p>Раскройте нужное окно. Горизонт h показывает, на сколько минут вперёд сделан прогноз.</p>
+{% for i, rows in details %}<details><summary>Окно {{ i }} · сутки {{ cfg.rolling_windows[i-1].test|join('–') }}</summary>
+<div class="scroll"><table><thead><tr><th>h, мин</th>{{ headers() }}<th>Исключено из MAPE</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.h }}</td>{{ values(r) }}<td>{{ r.mape_excluded }}</td></tr>{% endfor %}
+</tbody></table></div></details>{% endfor %}</section>
+<section id="plots"><h2>Графики</h2>
+<p>Факт, прогнозы, распределение ошибок и важность признаков относятся к третьему окну. График MAE по горизонтам объединяет три окна.</p>
+{% for title,data in charts %}<figure><figcaption>{{ title }}</figcaption><img alt="{{ title }}" src="{{ data }}"></figure>{% endfor %}
+</section>
+<section id="method"><h2>Как получены прогнозы</h2>
+<p>Первый момент обучения — минута {{ cfg.first_origin }}. Используются лаги {{ cfg.features.lags|join(', ') }} мин, скользящие окна {{ cfg.features.windows|join(', ') }} мин, разности, время суток целевой минуты и данные предыдущих суток.</p>
+<p>Базовые методы повторяют последнее значение, значение сутки назад в целевую минуту или среднее за 15 минут. LightGBM обучается заново в каждом окне для всех горизонтов сразу. Отрицательные прогнозы заменяются нулём.</p>
+<p>В тесте история пополняется фактическими наблюдениями без переобучения. Счётчики Azure отражают завершение вызовов. Календарные дни недели и часовой пояс неизвестны.</p>
+<details><summary>Параметры обучения и версия данных</summary>
+{% for key,value in cfg.model.model_dump().items() %}<div><code>{{ key }}</code> — {{ value }}</div>{% endfor %}
+<p>Версия кода обучения — <code>{{ meta.git_commit }}</code><br>SHA-256 ряда — <code>{{ meta.series_sha256 }}</code></p></details>
+</section>
+<footer>Приложение {{ name }} · Обучение завершено {{ meta.trained_at }}</footer>
+</main></body></html>

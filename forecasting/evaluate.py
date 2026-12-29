@@ -20,14 +20,16 @@ from .split import evaluation_origins
 logger = logging.getLogger(__name__)
 
 
-def read_series(path: Path, days: int) -> np.ndarray:
+def read_series(path: Path, days: int | None = None) -> np.ndarray:
     frame = pd.read_csv(path)
-    minutes = np.arange(days * DAY)
+    minutes = np.arange(days * DAY if days is not None else len(frame))
     expected = {"minute_index": minutes, "day": minutes // DAY + 1, "minute_of_day": minutes % DAY}
     if "count" not in frame or any(
         k not in frame or not np.array_equal(frame[k], v) for k, v in expected.items()
     ):
-        raise ValueError(f"{path}: ожидается непрерывный минутный ряд за {days} суток")
+        raise ValueError(
+            f"{path}: ожидается непрерывный минутный ряд от нулевой минуты, проверьте длину и индексы"
+        )
     values = frame["count"].to_numpy(dtype=float)
     if not np.isfinite(values).all() or (values < 0).any() or (values % 1 != 0).any():
         raise ValueError("Нужны целые неотрицательные значения без пропусков")

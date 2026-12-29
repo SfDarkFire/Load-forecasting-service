@@ -33,7 +33,7 @@ def save_model(
     directory: Path, model: LGBMRegressor, config: ForecastConfig, series_hash: str, metrics: dict
 ) -> None:
     directory.mkdir(parents=True, exist_ok=True)
-    name = f"lgbm_h{config.horizon}.joblib"
+    name = f"{config.deploy_model}_h{config.horizon}.joblib"
     metadata = {
         "series": directory.name,
         "series_sha256": series_hash,

@@ -1,6 +1,7 @@
 """Параметры горизонта и признаков."""
 
 from pathlib import Path
+from typing import Literal
 
 import yaml
 from pydantic import (
@@ -48,6 +49,7 @@ class Parameters(Settings):
 
 
 class ForecastConfig(Settings):
+    deploy_model: Literal["lgbm"] = "lgbm"
     horizon: PositiveInt = Field(le=DAY - 5)
     max_window_start: PositiveInt
     first_origin: int = Field(ge=DAY)

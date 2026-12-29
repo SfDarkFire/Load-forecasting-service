@@ -5,11 +5,25 @@ PYTHON ?= python
 build:
 	docker build -t vkr-target:latest services/target
 
-.PHONY: forecast-evaluate
+.PHONY: forecast forecast-evaluate forecast-report forecast-predict
+forecast: forecast-evaluate
+	$(PYTHON) -m forecasting report --series "$(SERIES)"
+
+forecast-report:
+	$(PYTHON) -m forecasting report --series "$(SERIES)"
+
+forecast-predict:
+	$(PYTHON) -m forecasting predict --series "$(SERIES)" --t $(T) $(if $(MODEL),--model "$(MODEL)")
+
 forecast-evaluate:
 	$(PYTHON) -m forecasting evaluate --series "$(SERIES)"
 
-.PHONY: data-download data-stats data-export data-windows data-profiles
+.PHONY: data data-download data-stats data-export data-windows data-profiles
+data: data-stats
+	$(PYTHON) -m workload export-series
+	$(PYTHON) -m workload windows
+	$(PYTHON) -m workload make-profiles $(if $(PEAK_RPS),--peak-rps $(PEAK_RPS))
+
 data-profiles:
 	$(PYTHON) -m workload make-profiles $(if $(PEAK_RPS),--peak-rps $(PEAK_RPS))
 
