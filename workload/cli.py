@@ -20,6 +20,7 @@ def main() -> None:
     commands = parser.add_subparsers(required=True, dest="command")
     commands.add_parser("stats", help="Рассчитать статистику и построить графики кандидатов")
     commands.add_parser("export-series", help="Экспортировать ряды выбранных приложений")
+    commands.add_parser("windows", help="Найти окна роста и всплеска в тестовой части")
     download = commands.add_parser("download", help="Получить файлы Azure Functions 2019")
     download.add_argument("--archive", type=Path, help="Путь к локальному архиву tar.xz")
     download.add_argument("--yes", action="store_true", help="Скачать без вопроса")
@@ -27,6 +28,11 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     try:
         dataset = load_dataset()
+        if args.command == "windows":
+            from .windows import run_windows
+
+            run_windows(dataset)
+            return
         if args.command == "export-series":
             from .series import export_series
 
