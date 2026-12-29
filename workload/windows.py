@@ -4,17 +4,20 @@ import hashlib
 import json
 import logging
 from pathlib import Path
+from typing import Literal
 
 import numpy as np
 import pandas as pd
 import yaml
 from matplotlib.figure import Figure
-from pydantic import Field, NonNegativeInt, PositiveFloat, PositiveInt
+from pydantic import Field, NonNegativeInt, PositiveFloat, PositiveInt, TypeAdapter
 
+from scripts.make_profile import default_peak
 from stand.config import Settings
+from stand.profiles import Profile, scale_counts
 
 from .load import CONFIG, Dataset
-from .series import FORECAST, Apps, Split
+from .series import FORECAST, App, Apps, Split
 
 logger = logging.getLogger(__name__)
 HISTORY = 1440
@@ -176,7 +179,15 @@ def plot_window(path: Path, values: np.ndarray, row: dict, rules: Windows) -> No
     fig.savefig(path, dpi=130)
 
 
-def run_windows(dataset: Dataset, config: Path = CONFIG, forecast: Path = FORECAST) -> None:
+class SelectedWindow(Settings):
+    app: App
+    type: Literal["growth", "spike"]
+    start_minute: NonNegativeInt
+
+
+def load_windows(
+    dataset: Dataset, config: Path, forecast: Path
+) -> tuple[dict, list[str], Windows, int, int]:
     data = yaml.safe_load(config.read_text(encoding="utf-8"))
     settings = yaml.safe_load(forecast.read_text(encoding="utf-8"))
     if not isinstance(data, dict) or not isinstance(settings, dict):
@@ -186,15 +197,18 @@ def run_windows(dataset: Dataset, config: Path = CONFIG, forecast: Path = FORECA
     split = Split.model_validate(settings.get("split"))
     split.validate_days(dataset.days)
     first, last = split.test_days
+    return data, apps, rules, (first - 1) * dataset.minutes_per_day, last * dataset.minutes_per_day
+
+
+def run_windows(dataset: Dataset, config: Path = CONFIG, forecast: Path = FORECAST) -> None:
+    _, apps, rules, start, stop = load_windows(dataset, config, forecast)
     plots = dataset.interim_dir / "windows"
     plots.mkdir(parents=True, exist_ok=True)
     for app in apps:
         name = app[:8]
         values = load_series(dataset, app)
         logger.info("Приложение %s", name)
-        frame = candidates(
-            values, (first - 1) * dataset.minutes_per_day, last * dataset.minutes_per_day, rules
-        )
+        frame = candidates(values, start, stop, rules)
         frame.insert(0, "app", app)
         for row in frame.to_dict("records"):
             path = plots / f"{name}_{row['type']}_{row['rank']}.png"
@@ -202,3 +216,55 @@ def run_windows(dataset: Dataset, config: Path = CONFIG, forecast: Path = FORECA
             if row["type"] == "spike" and not row["spike_minutes"]:
                 logger.warning("%s: нет превышений порога всплеска", path.name)
         frame.to_csv(dataset.interim_dir / f"windows_{name}.csv", index=False)
+
+
+def make_profiles(
+    dataset: Dataset, peak: float | None = None, config: Path = CONFIG, forecast: Path = FORECAST
+) -> None:
+    data, apps, rules, first, stop = load_windows(dataset, config, forecast)
+    selected = TypeAdapter(list[SelectedWindow]).validate_python(data.get("selected_windows"))
+    if not selected:
+        raise ValueError("Укажите выбранные окна в selected_windows")
+    if peak is None:
+        peak = default_peak()
+    profiles = {}
+    for window in selected:
+        if window.app not in apps:
+            raise ValueError("Приложение окна отсутствует в selected_apps")
+        app = window.app[:8]
+        name = f"azure_{app}_{window.type}"
+        if name in profiles:
+            raise ValueError(f"Два окна имеют одно имя профиля: {name}")
+        values = load_series(dataset, window.app)
+        start = window.start_minute
+        end = start + rules.window_minutes
+        if start < max(first, HISTORY) or end > stop:
+            raise ValueError(f"{name}: окно вне тестовой части или недостаточно истории")
+        counts = values[start:end].tolist()
+        rates, factor = scale_counts(counts, peak)
+        profiles[name] = Profile(
+            name=name,
+            source=f"azure:{app}",
+            params={"peak_rps": peak},
+            rate_rps=rates,
+            counts_per_min=counts,
+            history_counts_per_min=values[start - HISTORY : start].tolist(),
+            scale_factor=factor,
+            window={
+                "app": app,
+                "type": window.type,
+                "start_minute": start,
+                "days": list(
+                    range(
+                        start // dataset.minutes_per_day + 1,
+                        (end - 1) // dataset.minutes_per_day + 2,
+                    )
+                ),
+            },
+        )
+    for name, profile in profiles.items():
+        path = dataset.profiles_dir / f"{name}.json"
+        profile.save(path)
+        logger.info(
+            "%s: %d минут, пик %.3f RPS", path, len(profile.rate_rps), max(profile.rate_rps)
+        )

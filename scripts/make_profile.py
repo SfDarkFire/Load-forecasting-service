@@ -14,8 +14,9 @@ from stand.profiles import from_csv
 
 def default_peak() -> float:
     config = load_config()
-    mu = json.loads((ROOT / "config/calibration.json").read_text(encoding="utf-8"))["mu_rps"]
-    if not mu:
+    path = ROOT / "config/calibration.json"
+    mu = json.loads(path.read_text(encoding="utf-8")).get("mu_rps") if path.is_file() else None
+    if not isinstance(mu, (float, int)) or mu <= 0:
         raise ValueError("Нужна калибровка с определённым mu_rps или явный --peak-rps")
     return config.analysis.peak_fraction * config.instances.max * mu
 

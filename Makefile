@@ -5,7 +5,10 @@ PYTHON ?= python
 build:
 	docker build -t vkr-target:latest services/target
 
-.PHONY: data-download data-stats data-export data-windows
+.PHONY: data-download data-stats data-export data-windows data-profiles
+data-profiles:
+	$(PYTHON) -m workload make-profiles $(if $(PEAK_RPS),--peak-rps $(PEAK_RPS))
+
 data-windows:
 	$(PYTHON) -m workload windows
 

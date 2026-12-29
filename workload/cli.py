@@ -21,6 +21,8 @@ def main() -> None:
     commands.add_parser("stats", help="Рассчитать статистику и построить графики кандидатов")
     commands.add_parser("export-series", help="Экспортировать ряды выбранных приложений")
     commands.add_parser("windows", help="Найти окна роста и всплеска в тестовой части")
+    profiles = commands.add_parser("make-profiles", help="Создать профили выбранных окон")
+    profiles.add_argument("--peak-rps", type=float, help="Целевой пик в запросах за секунду")
     download = commands.add_parser("download", help="Получить файлы Azure Functions 2019")
     download.add_argument("--archive", type=Path, help="Путь к локальному архиву tar.xz")
     download.add_argument("--yes", action="store_true", help="Скачать без вопроса")
@@ -28,6 +30,11 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     try:
         dataset = load_dataset()
+        if args.command == "make-profiles":
+            from .windows import make_profiles
+
+            make_profiles(dataset, args.peak_rps)
+            return
         if args.command == "windows":
             from .windows import run_windows
 
