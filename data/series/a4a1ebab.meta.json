@@ -1,0 +1,51 @@
+{
+  "trace": {
+    "name": "Azure Functions Trace 2019",
+    "release": "dataset-functions-2019",
+    "trigger": "http"
+  },
+  "created_at": "2026-12-29T03:07:51.912043+03:00",
+  "git_commit": "953661c033a30dc26a6b0ee932780c3fb36ea95a",
+  "versions": {
+    "python": "3.13.0",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "matplotlib": "3.10.8",
+    "pyyaml": "6.0.3",
+    "pydantic": "2.14.4"
+  },
+  "selection": {
+    "require_all_days": true,
+    "min_mean_per_min": 10.0,
+    "max_zero_share": 0.02,
+    "min_daily_corr": null,
+    "max_candidates": 20
+  },
+  "split": {
+    "train_days": [
+      1,
+      10
+    ],
+    "val_days": [
+      11,
+      12
+    ],
+    "test_days": [
+      13,
+      14
+    ]
+  },
+  "HashApp": "a4a1ebab95764c62872c9e96c2b4ea819b97dcaaad62098713ada5cd6e9cfc9d",
+  "sha256": "0434281d3a1f274769b2fe5edd1d584347d30a3af602d204693ff1051866c46e",
+  "statistics": {
+    "days_present": 14,
+    "mean_per_min": 955.1448908730159,
+    "median_per_min": 817.5,
+    "max_per_min": 4394,
+    "p99_per_min": 2909.41,
+    "zero_share": 0.0001984126984126984,
+    "cv": 0.8189173019471119,
+    "peak_to_mean": 4.600349163762811,
+    "daily_corr": 0.916530647009134
+  }
+}
